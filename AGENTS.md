@@ -7,3 +7,107 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# Project Notes — Digiflix
+
+Digiflix is a streaming-subscription reseller storefront (Netflix, Disney+
+Hotstar, HBO Max) with a WhatsApp-based ordering flow — there is no real
+checkout/payment; every "buy" CTA builds a `wa.me` link (`lib/whatsapp.ts`)
+and the sale happens over chat. Keep that model in mind before adding any
+cart/payment logic — it isn't wanted.
+
+## Stack
+
+- Next.js 16.3.2 (App Router, TS) — see the breaking-changes warning above,
+  it's real for this version.
+- Tailwind CSS v4 — tokens live in `app/globals.css` under `@theme`, with
+  light/dark overrides via `@media (prefers-color-scheme)` **and**
+  `:root[data-theme]` (explicit toggle always wins over system preference).
+  Use the shorthand arbitrary-value syntax `bg-(--color-x)`, not
+  `bg-[var(--color-x)]` — Tailwind v4 canonical form, keeps VSCode's
+  Problems tab clean.
+- Drizzle ORM + `@libsql/client` (`db/index.ts`) — SQLite locally
+  (`file:local.db`), Turso in production via `DATABASE_URL` +
+  `DATABASE_AUTH_TOKEN`, zero code changes either way.
+- Auth.js v5 (Credentials provider, JWT sessions) — `auth.ts`. Admin/staff
+  accounts are DB-backed (`admins` table, bcrypt hashes), not env vars.
+
+## Data model (`db/schema.ts`)
+
+- `platforms` / `paket` — one-to-many (a platform has many pricing
+  packages). Both have `status: "draft" | "active"` and a nullable
+  `deletedAt` (soft delete). **Every read must filter
+  `eq(status, "active")` + `isNull(deletedAt)` for anything the public
+  site shows** — draft/deleted rows must never leak to `(public)`.
+- `posts` (blog) — same `status`/`deletedAt` pattern, `"draft" | "published"`.
+- `admins` — RBAC roles `"admin" | "staff"`. `staff` is blocked from
+  `/admin/pengaturan/*` by `proxy.ts` (checks `req.auth.user.role`).
+- Timestamps are ISO 8601 **text**, not integer epoch — SQLite has no
+  native datetime type, text was chosen for human-readability when
+  browsing the DB directly. Convert to/from `Date` explicitly in app code.
+- `paket` intentionally has no "type"/"screens" columns (no Standard vs
+  Premium split) — that was in the original static mock data but was
+  dropped when the real schema was designed. Don't reintroduce it without
+  also adding the columns + admin form fields.
+
+## Server/Client data-fetching boundary
+
+`lib/data/products.ts` (DB-backed queries) and `lib/data/product-format.ts`
+(pure helpers: `formatPrice`, `getDiscount`, the `PlatformWithPaket` type)
+are deliberately separate files. **A Client Component must only import
+from `product-format.ts`.** Importing anything — even a single pure
+function — from `products.ts` drags its top-level `import { db } from
+"@/db"` into the browser bundle, since webpack can't tree-shake away
+`db/index.ts`'s module-level `createClient()` side effect. That crashes
+at runtime (`libsql` picks its Web-standard-API client in the browser,
+which rejects `file:` URLs). Keep this split pattern for any future
+db-touching module that also exports client-safe helpers.
+
+## Rendering strategy
+
+- All DB-backed pages (`(public)/page.tsx`, `/blog`, `/blog/[slug]`,
+  `/produk/[slug]`) use `export const dynamic = "force-dynamic"` — data
+  must be fresh every request so admin changes (draft/soft-delete) show
+  up immediately.
+- Every `/admin/*` route is dynamically rendered too, but implicitly: the
+  shared `app/admin/(protected)/layout.tsx` calls `auth()` (reads
+  cookies), which forces the whole subtree dynamic even on pages with no
+  data fetching of their own (e.g. `blog/new`).
+- Static legal pages (`/faq`, `/disclaimer`, `/privacy-policy`,
+  `/terms-and-conditions`) have no dynamic export and no dynamic API
+  calls, so they're prerendered at build time (SSG) — `/faq` is
+  `"use client"` for its accordion but that doesn't change this.
+- No ISR (`revalidate`) and no client-side data fetching (`useEffect` +
+  `fetch`/SWR) anywhere — all data arrives via Server Components or
+  Server Actions, `"use client"` is only for local UI state.
+
+## Known gotchas already hit once
+
+- `next/script` with `strategy="beforeInteractive"` must be a child
+  inside `<body>`, sibling to `{children}` — not inside a manual `<head>`,
+  not a sibling of `<body>`. See `app/layout.tsx`.
+- `DrizzleQueryError`'s `.message` is just `"Failed query: ..."` — the
+  real SQLite error (e.g. `UNIQUE constraint failed`) is on `.cause`.
+  Every `actions.ts` walks the `.cause` chain (`isUniqueConstraintError`)
+  instead of regexing `.message` directly.
+- SQLite has no boolean/NULL UI affordance in some DB clients — clearing
+  a column value by hand in DBeaver can write `''` instead of `NULL`,
+  which silently breaks `isNull(deletedAt)` filters. Use DBeaver's
+  explicit "Set to NULL" action, not delete-and-leave-blank.
+- Turso's dashboard "upload database" feature requires the uploaded
+  `.db` file to be in `journal_mode=WAL` (`PRAGMA journal_mode=WAL;` then
+  `PRAGMA wal_checkpoint(TRUNCATE);` to flush) — the Drizzle/libSQL
+  client's default local mode is `delete`, which Turso rejects.
+- Admin login page (`app/admin/login/page.tsx`) intentionally keeps
+  hardcoded dark colors instead of theme tokens — it has no `ThemeToggle`
+  affordance of its own, so it must not silently follow whatever theme
+  was last set from a previous admin session.
+
+## Deploy
+
+Production DB is Turso (`DATABASE_URL`/`DATABASE_AUTH_TOKEN` env vars,
+same client code as local dev). Hosting is Vercel. Set all three env vars
+(`AUTH_SECRET`, `DATABASE_URL`, `DATABASE_AUTH_TOKEN`) in the Vercel
+project *before* the first deploy — `db/index.ts` creates the libsql
+client at module import time, so a missing/wrong `DATABASE_URL` can bite
+even on routes that are otherwise fine at build time.

@@ -36,6 +36,19 @@ yarn-error.log*
 # vercel
 .vercel
 
+# editor
+.vscode/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# claude
+.claude/
+
+# local sqlite db (libSQL dev default)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.db.bak-*
