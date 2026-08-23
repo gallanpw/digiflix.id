@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Logo from "./Logo";
 
 const produkLinks: [string, string][] = [
   ["Netflix", "/produk/netflix"],
@@ -21,13 +22,8 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {/* Brand */}
           <div className="md:col-span-1">
-            <Link href="/" className="flex items-center gap-2 font-black text-xl tracking-tight mb-3">
-              <span className="w-8 h-8 rounded-lg bg-(--color-primary) flex items-center justify-center text-white text-sm font-black">
-                D
-              </span>
-              <span>
-                Digi<span className="text-(--color-primary)">flix</span>
-              </span>
+            <Link href="/" className="flex items-center mb-3">
+              <Logo className="text-xl" />
             </Link>
             <p className="text-(--color-muted) text-sm leading-relaxed">
               Platform terpercaya untuk berlangganan layanan streaming premium dengan harga terbaik.
