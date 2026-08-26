@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { slugify } from "@/lib/slugify";
 import type { Platform } from "@/db/schema";
+import ColorPicker from "./ColorPicker";
 
 const ERROR_MESSAGES: Record<string, string> = {
   "missing-fields": "Nama, slug, warna, logo, dan deskripsi wajib diisi.",
@@ -82,15 +83,7 @@ export default function PlatformForm({
             <label htmlFor="color" className="block text-sm font-medium text-muted mb-2">
               Warna Brand <span className="text-red-400">*</span>
             </label>
-            <input
-              id="color"
-              name="color"
-              type="text"
-              required
-              defaultValue={platform?.color}
-              placeholder="#e50914"
-              className="w-full bg-surface-2 border border-border rounded-lg px-4 py-2 text-text placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors font-mono text-sm"
-            />
+            <ColorPicker name="color" defaultValue={platform?.color} />
           </div>
           <div>
             <label htmlFor="logo" className="block text-sm font-medium text-muted mb-2">

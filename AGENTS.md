@@ -103,6 +103,19 @@ db-touching module that also exports client-safe helpers.
   affordance of its own, so it must not silently follow whatever theme
   was last set from a previous admin session.
 
+## Admin UI components
+
+- `app/admin/(protected)/produk/ColorPicker.tsx` — replaces the raw hex
+  `<input>` on the platform form's "Warna Brand" field. Client tidak
+  perlu tahu/ketik kode heksadesimal manual: klik swatch bulat (palet
+  ala Google Docs, 7×10) untuk pilih warna, popover tertutup otomatis
+  saat klik di luar. Text input hex tetap ada di sampingnya dan tetap
+  jadi sumber kebenaran (`name="color"`, `required`) — dua arah sinkron,
+  jadi override manual (mis. warna brand resmi Netflix `#e50914`) masih
+  bisa. Hanya dipasang di `PlatformForm.tsx`; `PaketForm.tsx` tidak
+  punya field warna. Kalau field warna baru ditambahkan di form lain,
+  pakai ulang komponen ini alih-alih bikin picker baru.
+
 ## Deploy
 
 Production DB is Turso (`DATABASE_URL`/`DATABASE_AUTH_TOKEN` env vars,
