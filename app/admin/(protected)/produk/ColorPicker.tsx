@@ -86,48 +86,60 @@ export default function ColorPicker({
         <div className="absolute z-20 mt-2 p-3 bg-surface border border-border rounded-lg shadow-xl w-max max-w-xs">
           <p className="text-xs text-muted mb-2">Brand Platform</p>
           <div className="flex flex-wrap gap-1.5 mb-3 pb-3 border-b border-border">
-            {BRAND_COLORS.map((brand) => (
-              <button
-                key={brand.hex}
-                type="button"
-                title={`${brand.name} — ${brand.hex}`}
-                onClick={() => {
-                  setColor(brand.hex);
-                  setOpen(false);
-                }}
-                className="flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full border border-border hover:border-blue-500 transition-colors"
-              >
-                <span
-                  className="w-4 h-4 rounded-full border border-black/10 shrink-0"
-                  style={{ backgroundColor: brand.hex }}
-                />
-                <span className="text-xs text-text whitespace-nowrap">{brand.name}</span>
-              </button>
-            ))}
+            {BRAND_COLORS.map((brand) => {
+              const selected = isValidHex(color) && color.toLowerCase() === brand.hex.toLowerCase();
+              return (
+                <button
+                  key={brand.hex}
+                  type="button"
+                  title={`${brand.name} — ${brand.hex}`}
+                  onClick={() => {
+                    setColor(brand.hex);
+                    setOpen(false);
+                  }}
+                  className={`flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full border transition-colors ${
+                    selected ? "border-blue-500 bg-blue-500/10" : "border-border hover:border-blue-500"
+                  }`}
+                >
+                  <span
+                    className="w-4 h-4 rounded-full border border-black/10 shrink-0 flex items-center justify-center"
+                    style={{ backgroundColor: brand.hex }}
+                  >
+                    {selected && <span className="text-[9px] text-white drop-shadow">✓</span>}
+                  </span>
+                  <span className="text-xs text-text whitespace-nowrap">{brand.name}</span>
+                </button>
+              );
+            })}
           </div>
 
           <p className="text-xs text-muted mb-2">Default</p>
           <div className="grid grid-flow-col grid-rows-7 gap-1">
             {PALETTE.map((row, ri) =>
-              row.map((hex, ci) => (
-                <button
-                  key={`${ri}-${ci}`}
-                  type="button"
-                  title={hex}
-                  onClick={() => {
-                    setColor(hex);
-                    setOpen(false);
-                  }}
-                  className="w-5 h-5 rounded-full border border-black/10 hover:scale-110 transition-transform relative"
-                  style={{ backgroundColor: hex }}
-                >
-                  {color.toLowerCase() === hex.toLowerCase() && (
-                    <span className="absolute inset-0 flex items-center justify-center text-[10px] text-white drop-shadow">
-                      ✓
-                    </span>
-                  )}
-                </button>
-              ))
+              row.map((hex, ci) => {
+                const selected = color.toLowerCase() === hex.toLowerCase();
+                return (
+                  <button
+                    key={`${ri}-${ci}`}
+                    type="button"
+                    title={hex}
+                    onClick={() => {
+                      setColor(hex);
+                      setOpen(false);
+                    }}
+                    className={`w-5 h-5 rounded-full border hover:scale-110 transition-transform relative ${
+                      selected ? "border-2 border-blue-500 ring-1 ring-blue-500 ring-offset-1 ring-offset-surface" : "border-black/10"
+                    }`}
+                    style={{ backgroundColor: hex }}
+                  >
+                    {selected && (
+                      <span className="absolute inset-0 flex items-center justify-center text-[10px] text-white mix-blend-difference">
+                        ✓
+                      </span>
+                    )}
+                  </button>
+                );
+              })
             )}
           </div>
         </div>
