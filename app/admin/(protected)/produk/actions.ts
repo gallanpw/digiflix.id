@@ -28,6 +28,7 @@ function nowIso() {
 function readPlatformFields(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   const slugInput = String(formData.get("slug") ?? "").trim();
+  const category = formData.get("category") === "app" ? "app" : "streaming";
   const color = String(formData.get("color") ?? "").trim();
   const logo = String(formData.get("logo") ?? "").trim();
   const tagline = String(formData.get("tagline") ?? "").trim();
@@ -58,6 +59,7 @@ function readPlatformFields(formData: FormData) {
   return {
     name,
     slug: slugify(slugInput || name),
+    category: category as "streaming" | "app",
     color,
     logo,
     tagline,

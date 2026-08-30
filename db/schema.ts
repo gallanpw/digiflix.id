@@ -36,6 +36,12 @@ export const platforms = sqliteTable("platforms", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
+  // "streaming" = Netflix/Disney+/etc, "app" = non-video subscriptions
+  // (ChatGPT, CapCut Pro, Canva Pro, Spotify, ...). Drives the homepage
+  // grouping into separate sections — see (public)/page.tsx.
+  category: text("category", { enum: ["streaming", "app"] })
+    .notNull()
+    .default("streaming"),
   color: text("color").notNull(),
   logo: text("logo").notNull(),
   tagline: text("tagline").notNull(),

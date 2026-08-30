@@ -7,11 +7,14 @@ import { buildWaLink } from "@/lib/whatsapp";
 import ThemeToggle from "./ThemeToggle";
 import Logo from "./Logo";
 
+// "Produk" isn't a route — it's an anchor link to the #produk section on
+// the homepage (temanakun.com-style scroll nav). Works from any page:
+// "/#produk" navigates home then the browser jumps to the hash. Keeps
+// this list stable no matter how many platforms admins add later —
+// no per-product nav entry to maintain.
 const navLinks = [
   { href: "/", label: "Beranda" },
-  { href: "/produk/netflix", label: "Netflix" },
-  { href: "/produk/disney", label: "Disney+ Hotstar" },
-  { href: "/produk/hbo", label: "HBO Max" },
+  { href: "/#produk", label: "Produk" },
   { href: "/blog", label: "Blog" },
 ];
 

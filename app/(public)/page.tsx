@@ -2,6 +2,7 @@ import Link from "next/link";
 import { buildWaLink } from "@/lib/whatsapp";
 import { getActivePlatforms, formatPrice } from "@/lib/data/products";
 import type { Paket } from "@/db/schema";
+import type { PlatformWithPaket } from "@/lib/data/product-format";
 
 export const dynamic = "force-dynamic";
 
@@ -73,8 +74,115 @@ const howItWorks = [
   { step: "04", title: "Mulai Menikmati", desc: "Login dan nikmati ribuan konten hiburan premium tanpa batas." },
 ];
 
+function ProductGrid({ platforms }: { platforms: PlatformWithPaket[] }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {platforms.map((p) => {
+        const cheapest = p.paket.reduce<Paket | null>(
+          (min, cur) => (min === null || cur.price < min.price ? cur : min),
+          null
+        );
+        return (
+          <Link
+            key={p.slug}
+            href={`/produk/${p.slug}`}
+            className="group relative bg-(--color-surface) border border-(--color-border) rounded-2xl overflow-hidden hover:border-opacity-80 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl flex flex-col"
+          >
+            <div className="h-1 w-full" style={{ background: p.color }} />
+
+            <div
+              className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+              style={{ background: `radial-gradient(ellipse at 50% 0%, ${p.color}18 0%, transparent 70%)` }}
+            />
+
+            <div className="p-6 flex flex-col flex-1 relative">
+              <div className="flex items-start justify-between mb-5">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-black text-lg shrink-0"
+                    style={{ background: p.color }}
+                  >
+                    {p.logo}
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-(--color-text) text-lg leading-tight">{p.name}</h3>
+                    <p className="text-xs text-(--color-muted)">{p.tagline}</p>
+                  </div>
+                </div>
+                {p.badge && (
+                  <span
+                    className="text-xs font-bold px-2.5 py-1 rounded-full text-white shrink-0"
+                    style={{ background: p.color }}
+                  >
+                    {p.badge}
+                  </span>
+                )}
+              </div>
+
+              <p className="text-sm text-(--color-muted) mb-5 leading-relaxed">{p.description}</p>
+
+              <div className="grid grid-cols-2 gap-2 mb-5">
+                {p.features.slice(0, 4).map((feature) => (
+                  <div key={feature} className="flex items-center gap-1.5 text-xs text-(--color-text)">
+                    <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" style={{ color: p.color }}>
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                    </svg>
+                    {feature}
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between mb-5 text-xs text-(--color-muted)">
+                <div className="flex items-center gap-1">
+                  <svg className="w-3.5 h-3.5 text-(--color-accent)" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                  <span className="font-semibold text-(--color-text)">{p.rating}</span>
+                </div>
+                <span>{p.soldCount} terjual</span>
+              </div>
+
+              <div className="mt-auto">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <span className="text-xs text-(--color-muted)">Mulai dari</span>
+                    <p className="text-xl font-black text-(--color-text)">
+                      {cheapest ? `Rp ${formatPrice(cheapest.price)}` : "—"}
+                    </p>
+                  </div>
+                  <div className="flex gap-1.5 flex-wrap justify-end">
+                    {p.paket.map((item) => (
+                      <span
+                        key={item.id}
+                        className="text-xs px-2 py-0.5 rounded border border-(--color-border) text-(--color-muted)"
+                      >
+                        {item.duration.replace(" Bulan", "Bln").replace(" Tahun", "Thn")}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div
+                  className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-sm font-semibold text-white transition-all duration-200 group-hover:brightness-110"
+                  style={{ background: p.color }}
+                >
+                  Lihat Paket
+                  <svg className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
 export default async function HomePage() {
   const platforms = await getActivePlatforms();
+  const streamingPlatforms = platforms.filter((p) => p.category === "streaming");
+  const appPlatforms = platforms.filter((p) => p.category === "app");
 
   return (
     <>
@@ -144,114 +252,26 @@ export default async function HomePage() {
       </section>
 
       {/* Products Section */}
-      <section id="produk" className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section id="produk" className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-20">
         <div className="text-center mb-12">
-          <h2 className="text-3xl md:text-4xl font-black text-(--color-text) mb-3 text-balance">
-            Pilih Platform Streaming
-          </h2>
+          <h2 className="text-3xl md:text-4xl font-black text-(--color-text) mb-3 text-balance">Pilih Produk</h2>
           <p className="text-(--color-muted)">Semua paket tersedia dengan berbagai durasi dan harga terbaik</p>
         </div>
 
         {platforms.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {platforms.map((p) => {
-              const cheapest = p.paket.reduce<Paket | null>(
-                (min, cur) => (min === null || cur.price < min.price ? cur : min),
-                null
-              );
-              return (
-                <Link
-                  key={p.slug}
-                  href={`/produk/${p.slug}`}
-                  className="group relative bg-(--color-surface) border border-(--color-border) rounded-2xl overflow-hidden hover:border-opacity-80 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl flex flex-col"
-                >
-                  <div className="h-1 w-full" style={{ background: p.color }} />
-
-                  <div
-                    className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
-                    style={{ background: `radial-gradient(ellipse at 50% 0%, ${p.color}18 0%, transparent 70%)` }}
-                  />
-
-                  <div className="p-6 flex flex-col flex-1 relative">
-                    <div className="flex items-start justify-between mb-5">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-black text-lg shrink-0"
-                          style={{ background: p.color }}
-                        >
-                          {p.logo}
-                        </div>
-                        <div>
-                          <h3 className="font-bold text-(--color-text) text-lg leading-tight">{p.name}</h3>
-                          <p className="text-xs text-(--color-muted)">{p.tagline}</p>
-                        </div>
-                      </div>
-                      {p.badge && (
-                        <span
-                          className="text-xs font-bold px-2.5 py-1 rounded-full text-white shrink-0"
-                          style={{ background: p.color }}
-                        >
-                          {p.badge}
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="text-sm text-(--color-muted) mb-5 leading-relaxed">{p.description}</p>
-
-                    <div className="grid grid-cols-2 gap-2 mb-5">
-                      {p.features.slice(0, 4).map((feature) => (
-                        <div key={feature} className="flex items-center gap-1.5 text-xs text-(--color-text)">
-                          <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" style={{ color: p.color }}>
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                          </svg>
-                          {feature}
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="flex items-center justify-between mb-5 text-xs text-(--color-muted)">
-                      <div className="flex items-center gap-1">
-                        <svg className="w-3.5 h-3.5 text-(--color-accent)" fill="currentColor" viewBox="0 0 20 20">
-                          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                        </svg>
-                        <span className="font-semibold text-(--color-text)">{p.rating}</span>
-                      </div>
-                      <span>{p.soldCount} terjual</span>
-                    </div>
-
-                    <div className="mt-auto">
-                      <div className="flex items-center justify-between mb-4">
-                        <div>
-                          <span className="text-xs text-(--color-muted)">Mulai dari</span>
-                          <p className="text-xl font-black text-(--color-text)">
-                            {cheapest ? `Rp ${formatPrice(cheapest.price)}` : "—"}
-                          </p>
-                        </div>
-                        <div className="flex gap-1.5 flex-wrap justify-end">
-                          {p.paket.map((item) => (
-                            <span
-                              key={item.id}
-                              className="text-xs px-2 py-0.5 rounded border border-(--color-border) text-(--color-muted)"
-                            >
-                              {item.duration.replace(" Bulan", "Bln").replace(" Tahun", "Thn")}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                      <div
-                        className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl text-sm font-semibold text-white transition-all duration-200 group-hover:brightness-110"
-                        style={{ background: p.color }}
-                      >
-                        Lihat Paket
-                        <svg className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
+          <div className="space-y-16">
+            {streamingPlatforms.length > 0 && (
+              <div>
+                <h3 className="text-xl font-bold text-(--color-text) mb-6">Streaming</h3>
+                <ProductGrid platforms={streamingPlatforms} />
+              </div>
+            )}
+            {appPlatforms.length > 0 && (
+              <div>
+                <h3 className="text-xl font-bold text-(--color-text) mb-6">Aplikasi &amp; Tools</h3>
+                <ProductGrid platforms={appPlatforms} />
+              </div>
+            )}
           </div>
         ) : (
           <div className="text-center py-16 bg-(--color-surface) border border-(--color-border) rounded-2xl">

@@ -233,6 +233,33 @@ export default function PlatformForm({
       </div>
 
       <div className="bg-surface rounded-xl p-6 border border-border">
+        <label className="block text-sm font-medium text-muted mb-3">Kategori</label>
+        <p className="text-xs text-muted mb-3">Menentukan section homepage tempat produk ini muncul.</p>
+        <div className="flex gap-4">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="radio"
+              name="category"
+              value="streaming"
+              defaultChecked={!platform || platform.category === "streaming"}
+              className="accent-blue-600"
+            />
+            <span className="text-text text-sm">Streaming (Netflix, Disney+, HBO Max, ...)</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="radio"
+              name="category"
+              value="app"
+              defaultChecked={platform?.category === "app"}
+              className="accent-blue-600"
+            />
+            <span className="text-text text-sm">Aplikasi &amp; Tools (ChatGPT, CapCut Pro, ...)</span>
+          </label>
+        </div>
+      </div>
+
+      <div className="bg-surface rounded-xl p-6 border border-border">
         <label className="block text-sm font-medium text-muted mb-3">Status</label>
         <div className="flex gap-4">
           <label className="flex items-center gap-2 cursor-pointer">
