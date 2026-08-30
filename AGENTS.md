@@ -49,6 +49,24 @@ cart/payment logic — it isn't wanted.
   Premium split) — that was in the original static mock data but was
   dropped when the real schema was designed. Don't reintroduce it without
   also adding the columns + admin form fields.
+- `platforms.category` (`"streaming" | "app"`, default `"streaming"`) —
+  added when the catalog grew past Netflix/Disney+/HBO into non-video
+  subscriptions (ChatGPT Plus, CapCut Pro, Canva Pro, Spotify, ...).
+  Drives the homepage split into "Streaming" vs "Aplikasi & Tools"
+  sections (`(public)/page.tsx`) and has a matching radio in
+  `PlatformForm.tsx`. Pick "app" for anything that isn't video streaming.
+
+## Homepage navigation — scroll, not per-product links
+
+`Navbar.tsx`'s "Produk" item is a single `/#produk` anchor link (scrolls
+to the homepage's `id="produk"` section), not a route. This is deliberate
+— the catalog is expected to keep growing (12 platforms as of Aug 2026,
+split across the two categories above) and a per-product nav entry
+doesn't scale. **Don't re-add individual platform links to `navLinks`** —
+every active platform already renders itself in the homepage's
+`ProductGrid` sections purely from the DB query, no code change needed
+to add a product to the nav. The section has `scroll-mt-20` so the
+sticky navbar doesn't cover it after the jump.
 
 ## Server/Client data-fetching boundary
 
@@ -102,6 +120,21 @@ db-touching module that also exports client-safe helpers.
   hardcoded dark colors instead of theme tokens — it has no `ThemeToggle`
   affordance of its own, so it must not silently follow whatever theme
   was last set from a previous admin session.
+- `.env.local` already points `DATABASE_URL`/`DATABASE_AUTH_TOKEN` at the
+  Turso prod DB in this project (not `file:local.db`) — running a bare
+  `npx drizzle-kit push` or `tsx db/seed-*.ts` in a shell that hasn't
+  sourced `.env.local` silently falls back to `local.db` and does
+  **nothing** to the DB the app actually reads (dev and prod both use
+  whatever `DATABASE_URL` resolves to at runtime). Hit this once: schema
+  pushed to `local.db`, homepage crashed with `no such column` because
+  Turso never got the migration. Always `set -a; source .env.local; set
+  +a` before drizzle-kit/seed commands, then verify against Turso
+  directly before assuming a migration landed.
+- `db/seed-products-new.ts` is written idempotent on purpose (checks for
+  an existing slug before inserting, backfills a missing `paket` row
+  instead of skipping the whole platform) — the Turso DB already had a
+  manually-added "Prime Video" row before this script existed. Keep new
+  batch-seed scripts idempotent the same way; don't assume a fresh table.
 
 ## Admin UI components
 
