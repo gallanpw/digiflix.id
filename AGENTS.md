@@ -136,6 +136,62 @@ db-touching module that also exports client-safe helpers.
   manually-added "Prime Video" row before this script existed. Keep new
   batch-seed scripts idempotent the same way; don't assume a fresh table.
 
+## Facebook Ads landing pages
+
+`app/lp/[slug]/` — one landing page per platform for Facebook Ads traffic
+(e.g. `/lp/netflix`), deliberately separate from `(public)/produk/[slug]`.
+The public product page lives under `(public)/layout.tsx`, which always
+renders `Navbar`/`Footer` and a "Beranda" breadcrumb — every one of those
+is an exit link that leaks paid traffic away from the WhatsApp CTA. `/lp`
+sits outside the `(public)` route group specifically to avoid that layout,
+so it never gets Navbar/Footer for free — don't move it under `(public)`.
+
+- `app/lp/layout.tsx` — loads the Facebook Pixel base script (`fbq init` +
+  `PageView`), scoped to this route tree only. Sitewide Pixel install was
+  considered and rejected: organic traffic PageViews would mix with
+  ad-campaign data in Meta Ads Manager. Pixel ID comes from
+  `NEXT_PUBLIC_FB_PIXEL_ID` — script is skipped entirely if unset (safe
+  default for local/dev).
+- `app/lp/[slug]/page.tsx` — same DB-backed lookup as the public product
+  page (`getActivePlatformBySlug`), so admin draft/soft-delete rules still
+  apply; only the presentation layer differs.
+- `app/lp/[slug]/LandingClient.tsx` — intentionally single-purpose: hero,
+  plan picker, one CTA. No breadcrumb, no nav, no links to other
+  products/pages. Fires `fbq('track', 'Lead')` (via `lib/fbpixel.ts`) on
+  the WhatsApp CTA click, before the `wa.me` link opens — this is the
+  actual conversion signal Meta needs to optimize the campaign; the base
+  `PageView` alone isn't enough.
+- When adding a new ad campaign for a platform that doesn't have a
+  `/lp/[slug]` yet, no new route is needed — it renders from the DB like
+  everything else. Only build a **new page** (not just a new slug) if a
+  campaign needs different copy/sections than this generic template, e.g.
+  `app/lp/netflix-promo-agustus/page.tsx`; prefer expressing campaign
+  variants via UTM query params over duplicating pages.
+- Server-side Conversions API (dedup with the client Pixel event) is not
+  implemented yet — client-side `fbq` only. Revisit if iOS/ad-blocker loss
+  becomes significant once campaigns are running.
+- The WhatsApp message built in `LandingClient.tsx` appends `(dari Iklan)`
+  — the only thing distinguishing an ads lead from a regular
+  `(public)/produk/[slug]` order today is that suffix, read manually by
+  CS. This is a deliberate stopgap: client hasn't asked for real
+  attribution reporting yet, so no CRM/sales-tracking system exists to
+  feed. If that need shows up later (client wants to see sales-by-source:
+  landing page vs Facebook Ads vs Google Ads), don't just keep editing
+  this string — build proper attribution instead:
+  - Capture `utm_source`/`utm_campaign` from the incoming request
+    (`searchParams` on `/lp/[slug]/page.tsx`, or middleware for the
+    public site too) and thread it into the WA message and/or a new DB
+    table (e.g. `orders`/`leads`) instead of relying on CS reading chat
+    text.
+  - If Google Ads campaigns get added, they'd likely reuse `/lp/[slug]`
+    (same template, different UTM params) rather than a separate route —
+    only fork the route if Google Ads needs different copy/layout, same
+    rule as the Facebook-vs-organic split above.
+  - `fbq('track', 'Lead')` in `LandingClient.tsx` only fires for Meta;
+    a Google Ads equivalent (`gtag('event', 'conversion', ...)`) would
+    need its own script/helper alongside `lib/fbpixel.ts`, not bolted
+    onto it.
+
 ## Admin UI components
 
 - `app/admin/(protected)/produk/ColorPicker.tsx` — replaces the raw hex
