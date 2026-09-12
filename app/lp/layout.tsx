@@ -5,7 +5,11 @@ import Script from "next/script";
 // to browsing. Facebook Pixel base script is scoped to this tree only
 // (not the whole site) so PageView noise from organic traffic doesn't mix
 // with ad-campaign data. See AGENTS.md "Facebook Ads landing pages".
+//
+// Google Ads gtag follows the same scoping decision — same reasoning as
+// the Pixel above — so it's scoped to /lp too, not the root layout.
 const pixelId = process.env.NEXT_PUBLIC_FB_PIXEL_ID;
+const googleAdsId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
 
 const pixelInitScript = `
 !function(f,b,e,v,n,t,s)
@@ -20,6 +24,13 @@ fbq('init', '${pixelId}');
 fbq('track', 'PageView');
 `;
 
+const gtagInitScript = `
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', '${googleAdsId}');
+`;
+
 export default function LandingLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
@@ -27,6 +38,18 @@ export default function LandingLayout({ children }: { children: React.ReactNode 
         <Script id="fb-pixel" strategy="afterInteractive">
           {pixelInitScript}
         </Script>
+      )}
+      {googleAdsId && (
+        <>
+          <Script
+            id="gtag-src"
+            src={`https://www.googletagmanager.com/gtag/js?id=${googleAdsId}`}
+            strategy="afterInteractive"
+          />
+          <Script id="gtag-init" strategy="afterInteractive">
+            {gtagInitScript}
+          </Script>
+        </>
       )}
       <main className="min-h-screen">{children}</main>
     </>
