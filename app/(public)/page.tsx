@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { buildWaLink } from "@/lib/whatsapp";
 import { getActivePlatforms, formatPrice } from "@/lib/data/products";
@@ -5,6 +6,10 @@ import type { Paket } from "@/db/schema";
 import type { PlatformWithPaket } from "@/lib/data/product-format";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 const testimonials = [
   {

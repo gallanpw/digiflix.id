@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import LegalPageLayout from "@/components/LegalPageLayout";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/privacy-policy" },
   title: "Kebijakan Privasi — Digiflix",
   description: "Kebijakan privasi dan perlindungan data pengguna Digiflix.",
 };

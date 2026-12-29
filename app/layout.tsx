@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // Resolves the relative `alternates.canonical` set by each page. Canonical is
+  // deliberately not set here, or every child route would inherit it.
+  metadataBase: new URL(siteUrl),
   title: "Digiflix — Streaming Premium, Harga Terjangkau",
   description:
-    "Berlangganan Netflix, Disney+ Hotstar, dan HBO Max dengan harga spesial. Akun instan, bergaransi, dan dukungan 24 jam.",
+    "Langganan Netflix, Disney+ Hotstar, HBO Max, Spotify, ChatGPT Plus, Canva Pro, dan lainnya dengan harga spesial. Akun instan, bergaransi, dan dukungan 24 jam.",
 };
 
 // Runs before hydration so the correct theme is painted immediately —

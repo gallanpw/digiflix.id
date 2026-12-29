@@ -7,8 +7,9 @@ import { posts } from "@/db/schema";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/blog" },
   title: "Blog — Digiflix",
-  description: "Tips, panduan, dan info seputar streaming Netflix, Disney+ Hotstar, dan HBO Max.",
+  description: "Tips, panduan, dan info seputar Netflix dan layanan langganan digital lainnya.",
 };
 
 function formatDate(isoDate: string | null): string {
